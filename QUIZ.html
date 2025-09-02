@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz de Matemáticas Básicas – ¿A qué científico matemático te pareces?</title>
+  <style>
+    :root{
+      --bg:#0f172a;        /* slate-900 */
+      --panel:#111827;     /* gray-900 */
+      --card:#0b1220;      /* dark card */
+      --muted:#94a3b8;     /* slate-400 */
+      --text:#e5e7eb;      /* gray-200 */
+      --accent:#22c55e;    /* green-500 */
+      --accent-2:#60a5fa;  /* blue-400 */
+      --danger:#ef4444;    /* red-500 */
+      --warning:#f59e0b;   /* amber-500 */
+      --radius:20px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Inter,Arial; 
+      background: radial-gradient(1200px 600px at 20% -10%, #1e293b 10%, transparent),
+                  radial-gradient(900px 500px at 120% 10%, #0b1220 10%, transparent),
+                  var(--bg);
+      color:var(--text);
+      min-height:100svh;
+      display:grid; place-items:center; padding:24px;
+    }
+    .app{
+      width:min(100%, 980px);
+      background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border:1px solid #1f2937; border-radius:var(--radius);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+      overflow:hidden;
+    }
+    header{
+      padding:28px 24px; background:linear-gradient(90deg, rgba(34,197,94,.15), rgba(96,165,250,.15));
+      border-bottom:1px solid #1f2937;
+    }
+    h1{margin:0 0 6px; font-size: clamp(22px, 3.2vw, 32px)}
+    p.lead{margin:0; color:var(--muted)}
+    .content{padding:28px; display:grid; gap:20px}
+    .card{background: rgba(2,6,23,.6); border:1px solid #0b1220; padding:18px; border-radius:16px}
+    .controls{display:flex; gap:12px; flex-wrap:wrap}
+    button{
+      appearance:none; border:none; cursor:pointer; font:inherit; color:inherit;
+      padding:12px 16px; border-radius:14px; background: #1f2937; 
+      border:1px solid #263244; transition: transform .05s ease, background .2s ease, border-color .2s ease;
+    }
+    button.primary{background: linear-gradient(180deg, rgba(34,197,94,.18), rgba(34,197,94,.08)); border-color:#184d2f}
+    button:hover{transform: translateY(-1px)}
+    .grid{display:grid; gap:16px}
+    .q{padding:16px; border:1px solid #1f2937; border-radius:14px; background:#0a1220}
+    .q h3{margin:0 0 10px; font-size:18px}
+    .choices{display:grid; gap:8px}
+    label.choice{display:flex; gap:10px; align-items:flex-start; padding:10px; border:1px solid transparent; border-radius:12px}
+    label.choice:hover{background:#0f1b2f; border-color:#1f2a40}
+    input[type="radio"]{margin-top:3px}
+    .meta{display:flex; gap:8px; align-items:center; color:var(--muted)}
+    .progress{height:10px; background:#0b1220; border:1px solid #0f172a; border-radius:999px; overflow:hidden}
+    .bar{height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); transition:width .3s ease}
+    .result{display:none}
+    .result.show{display:block}
+    .tag{display:inline-block; padding:6px 10px; border:1px solid #22324a; border-radius:999px; color:#cbd5e1; font-size:12px}
+    .bio{color:var(--muted)}
+    .footer-note{color:#93c5fd; font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <h1>¿A qué científico matemático te pareces?</h1>
+      <p class="lead">Responde 10 preguntas de matemáticas básicas. Al final te diremos a quién te pareces según tu puntaje.</p>
+    </header>
+
+    <div class="content">
+      <div class="card">
+        <div class="meta">
+          <span class="tag">10 preguntas</span>
+          <span class="tag">Tiempo libre</span>
+          <span class="tag">Nivel básico</span>
+        </div>
+        <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+      </div>
+
+      <form id="quiz" class="grid" autocomplete="off">
+        <!-- Las preguntas se inyectan aquí -->
+      </form>
+
+      <div class="controls">
+        <button type="button" class="primary" id="btnStart">Comenzar</button>
+        <button type="submit" form="quiz" id="btnSubmit" style="display:none">Calcular resultado</button>
+        <button type="button" id="btnReset" style="display:none">Reiniciar</button>
+      </div>
+
+      <div class="result" id="result">
+        <div class="card">
+          <h2 id="titleRes" style="margin:0 0 10px">Resultado</h2>
+          <p class="bio" id="bioRes"></p>
+          <p class="footer-note">Consejo: siempre puedes volver a intentarlo con el botón “Reiniciar”.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const QUESTIONS = [
+  { q: "1) ¿Cuánto es 7 + 5?", choices:["10","11","12","13"], correct:2 },
+  { q: "2) ¿Cuánto es 9 − 4?", choices:["6","5","4","7"], correct:1 },
+  { q: "3) ¿Cuánto es 6 × 3?", choices:["12","18","24","16"], correct:1 },
+  { q: "4) ¿Cuánto es 15 ÷ 3?", choices:["6","3","5","4"], correct:2 },
+  { q: "5) ¿Cuánto es 12 + 9?", choices:["21","20","22","19"], correct:0 },
+  { q: "6) ¿Cuánto es 14 − 8?", choices:["5","7","6","8"], correct:2 },
+  { q: "7) ¿Cuánto es 7 × 7?", choices:["47","56","48","49"], correct:3 },
+  { q: "8) ¿Cuánto es 81 ÷ 9?", choices:["8","9","7","6"], correct:1 },
+  { q: "9) ¿Cuánto es 3 × 8?", choices:["18","24","21","28"], correct:1 },
+  { q: "10) ¿Cuánto es 100 − 45?", choices:["65","60","55","45"], correct:2 }
+];
+
+// Mezcla un arreglo (Fisher–Yates)
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// Mapa de resultados según puntaje
+function getMathematician(score){
+  if(score >= 8){
+    return { name: "Albert Einstein", blurb: "¡Genial! Acertaste "+score+" de 10. Tu pensamiento lógico y tu intuición te acercan al estilo de Albert Einstein: creativo, riguroso y con gran capacidad para hallar patrones." };
+  } else if(score >= 6){
+    return { name: "Carl Friedrich Gauss", blurb: "Muy bien: "+score+" de 10. Te pareces a Gauss, el ‘príncipe de las matemáticas’, por tu precisión y constancia al resolver problemas." };
+  } else if(score >= 4){
+    return { name: "Katherine Johnson", blurb: "Sólido avance: "+score+" de 10. Como Katherine Johnson, combinas perseverancia con pensamiento crítico y sigues mejorando con práctica." };
+  } else if(score >= 2){
+    return { name: "Srinivasa Ramanujan", blurb: "Vas en camino: "+score+" de 10. Al estilo de Ramanujan, la curiosidad te impulsa; con más ejercicios, tu intuición numérica despegará." };
+  }
+  return { name: "Hipatia de Alejandría", blurb: "Inicio prometedor: "+score+" de 10. Como Hipatia, mantén la mente abierta y el hábito de preguntar; la base se construye paso a paso." };
+}
+
+const quizForm = document.getElementById('quiz');
+const btnStart = document.getElementById('btnStart');
+const btnSubmit = document.getElementById('btnSubmit');
+const btnReset = document.getElementById('btnReset');
+const resultBox = document.getElementById('result');
+const titleRes = document.getElementById('titleRes');
+const bioRes = document.getElementById('bioRes');
+const bar = document.getElementById('bar');
+
+let order = [];
+
+function renderQuiz(){
+  quizForm.innerHTML = '';
+  order = shuffle(QUESTIONS); // opcional: mezclar preguntas
+  order.forEach((item, idx) => {
+    const qWrap = document.createElement('div');
+    qWrap.className = 'q';
+    const h3 = document.createElement('h3');
+    h3.textContent = item.q;
+    qWrap.appendChild(h3);
+
+    const choicesWrap = document.createElement('div');
+    choicesWrap.className = 'choices';
+    const choices = shuffle(item.choices.map((txt, i) => ({ txt, i })));
+
+    choices.forEach((opt, j) =>{
+      const id = `q${idx}_c${j}`;
+      const label = document.createElement('label');
+      label.className = 'choice';
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `q${idx}`;
+      input.value = opt.i; // guardamos índice real
+      input.id = id;
+      input.addEventListener('change', updateProgress);
+
+      const span = document.createElement('span');
+      span.textContent = opt.txt;
+
+      label.appendChild(input);
+      label.appendChild(span);
+      choicesWrap.appendChild(label);
+    });
+
+    qWrap.appendChild(choicesWrap);
+    quizForm.appendChild(qWrap);
+  });
+}
+
+function updateProgress(){
+  const total = order.length;
+  const answered = new FormData(quizForm);
+  const picked = new Set();
+  for(const [k,v] of answered.entries()) picked.add(k);
+  const pct = Math.round((picked.size/total)*100);
+  bar.style.width = pct + '%';
+  if(pct === 100){ btnSubmit.style.display = 'inline-block'; }
+}
+
+btnStart.addEventListener('click', () =>{
+  btnStart.style.display = 'none';
+  btnReset.style.display = 'inline-block';
+  renderQuiz();
+});
+
+btnReset.addEventListener('click', () =>{
+  resultBox.classList.remove('show');
+  titleRes.textContent = 'Resultado';
+  bioRes.textContent = '';
+  bar.style.width = '0%';
+  btnSubmit.style.display = 'none';
+  renderQuiz();
+});
+
+quizForm.addEventListener('submit', (e) =>{
+  e.preventDefault();
+  const data = new FormData(quizForm);
+  let score = 0;
+  order.forEach((item, idx) => {
+    const chosen = Number(data.get(`q${idx}`));
+    if(!Number.isNaN(chosen) && chosen === item.correct){
+      score++;
+    }
+  });
+  const m = getMathematician(score);
+  titleRes.textContent = `Te pareces a: ${m.name}`;
+  bioRes.textContent = m.blurb;
+  resultBox.classList.add('show');
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
